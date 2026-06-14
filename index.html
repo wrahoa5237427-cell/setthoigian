@@ -25,7 +25,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@0.460.0"></script>
     
     <style>
         * {
@@ -980,13 +980,13 @@
                     
                     <div class="space-y-1">
                         <label class="text-[9px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold px-1">Mật khẩu</label>
-                        <input id="auth-password" type="password" placeholder="••••••••" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-gray-100 focus:outline-none focus:border-emerald-500/50 font-medium">
+                        <input id="auth-password" type="password" placeholder="••••••••" required minlength="8" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-gray-100 focus:outline-none focus:border-emerald-500/50 font-medium">
                     </div>
 
                     <!-- Confirm Password (Only visible in Register mode) -->
                     <div id="auth-confirm-password-container" class="space-y-1 hidden">
                         <label class="text-[9px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold px-1">Xác nhận mật khẩu</label>
-                        <input id="auth-confirm-password" type="password" placeholder="••••••••" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-gray-100 focus:outline-none focus:border-emerald-500/50 font-medium">
+                        <input id="auth-confirm-password" type="password" placeholder="••••••••" minlength="8" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-800 dark:text-gray-100 focus:outline-none focus:border-emerald-500/50 font-medium">
                     </div>
 
                     <button type="submit" id="auth-submit-btn" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white dark:text-slate-950 font-bold text-xs uppercase tracking-wider rounded-2xl shadow-lg shadow-emerald-500/10 transition active:scale-[0.98] mt-2">
@@ -1366,6 +1366,11 @@
         const db = getFirestore(app);
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'focusflowstudy';
+
+        function escapeHTML(str) {
+            if (typeof str !== 'string') return str;
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+        }
 
         // --- HỆ THỐNG KHO NHIỆM VỤ (QUEST POOL) ---
         const QUEST_POOL = [
@@ -3367,7 +3372,7 @@
                                 </div>
                                 <div>
                                     <span class="px-2.5 py-0.5 bg-white/60 dark:bg-slate-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/50 text-[9px] font-extrabold rounded-full uppercase tracking-wider backdrop-blur-sm shadow-sm">Tiêu điểm ôn thi</span>
-                                    <h4 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-gray-50 tracking-tight mt-1.5 drop-shadow-sm">${targetEv.name}</h4>
+                                    <h4 class="text-sm sm:text-base font-extrabold text-slate-800 dark:text-gray-50 tracking-tight mt-1.5 drop-shadow-sm">${escapeHTML(targetEv.name)}</h4>
                                 </div>
                             </div>
                             <div class="flex items-center gap-1.5 sm:gap-2 relative z-10">
@@ -3428,7 +3433,7 @@
                     <div class="flex items-center gap-3">
                         <div class="p-2 ${isPinned ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/30' : 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400'} rounded-xl"><i data-lucide="bell" class="w-4 h-4"></i></div>
                         <div>
-                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block flex items-center gap-1">${ev.name}</span>
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200 block flex items-center gap-1">${escapeHTML(ev.name)}</span>
                             <span class="text-[9px] text-slate-400 dark:text-slate-500 font-semibold block">${parseLocalDate(ev.targetDate).toLocaleDateString('vi-VN', {hour: '2-digit', minute:'2-digit'})}</span>
                         </div>
                     </div>
@@ -3630,7 +3635,7 @@
                             </button>
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="${textStyle} text-xs block cursor-pointer select-none" onclick="selectActiveTask('${t.id}')">${t.text}</span>
+                                    <span class="${textStyle} text-xs block cursor-pointer select-none" onclick="selectActiveTask('${t.id}')">${escapeHTML(t.text)}</span>
                                     ${diffBadge}
                                 </div>
                                 <span class="text-[9px] text-slate-400 dark:text-slate-500 font-bold flex items-center gap-1 mt-1">
@@ -3783,10 +3788,10 @@
                         </div>
                         <div class="flex-grow">
                             <div class="flex justify-between items-center mb-0.5">
-                                <span class="text-[11px] font-black ${q.done ? 'text-emerald-600' : 'text-slate-700 dark:text-slate-200'} uppercase tracking-tight">${q.text}</span>
+                                <span class="text-[11px] font-black ${q.done ? 'text-emerald-600' : 'text-slate-700 dark:text-slate-200'} uppercase tracking-tight">${escapeHTML(q.text)}</span>
                                 <span class="text-[10px] font-black ${q.done ? 'text-emerald-500' : 'text-slate-400'}">${q.current}/${q.target}</span>
                             </div>
-                            <p class="text-[9px] text-slate-400 dark:text-slate-500 font-bold">${q.subtext} • Thưởng: +${q.reward} ${q.type.toUpperCase()}</p>
+                            <p class="text-[9px] text-slate-400 dark:text-slate-500 font-bold">${escapeHTML(q.subtext)} • Thưởng: +${q.reward} ${q.type.toUpperCase()}</p>
                         </div>
                     </div>
                     <div class="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
@@ -3802,12 +3807,20 @@
             container.innerHTML = '';
             for(let i=0; i<24; i++) {
                 const val = stats.timetable[i] || "";
-                container.innerHTML += `
-                    <div class="flex items-center gap-3">
-                        <span class="text-[10px] font-black text-slate-400 w-8">${i}h</span>
-                        <input type="text" value="${val}" id="sched-input-${i}" placeholder="Nhiệm vụ..." class="flex-grow bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none transition">
-                    </div>
-                `;
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-3';
+                const label = document.createElement('span');
+                label.className = 'text-[10px] font-black text-slate-400 w-8';
+                label.textContent = `${i}h`;
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.value = val;
+                input.id = `sched-input-${i}`;
+                input.placeholder = 'Nhiệm vụ...';
+                input.className = 'flex-grow bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none transition';
+                row.appendChild(label);
+                row.appendChild(input);
+                container.appendChild(row);
             }
             document.getElementById('schedule-modal').classList.remove('hidden');
         }
@@ -3864,7 +3877,7 @@
                 item.innerHTML = `
                     <div class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.type === 'red' ? 'bg-red-500' : 'bg-emerald-500'}"></div>
                     <div>
-                        <p class="text-[11px] font-medium text-slate-700 dark:text-slate-200 leading-relaxed">${n.text}</p>
+                        <p class="text-[11px] font-medium text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHTML(n.text)}</p>
                         <span class="text-[9px] text-slate-400 font-bold uppercase mt-1 block">${timeStr}</span>
                     </div>
                 `;
@@ -4070,7 +4083,7 @@
                     syncStatusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Đã đồng bộ`;
                 }
             } catch (e) {
-                console.error("FIREBASE SYNC ERROR:", e.code, e.message);
+                console.error("FIREBASE SYNC ERROR:", e.code);
                 
                 let errorMsg = "Lỗi đám mây";
                 if (e.code === 'permission-denied') errorMsg = "Lỗi Rules (Bị chặn)";
@@ -4110,7 +4123,7 @@
 
             if (user) {
                 profileName.textContent = (user.displayName || user.email || "Đồng bộ ẩn danh").split('@')[0];
-                profileAvatarContainer.innerHTML = `<div class="w-full h-full bg-emerald-500 text-white font-black text-[9px] flex items-center justify-center">${(user.displayName || user.email || "G").charAt(0).toUpperCase()}</div>`;
+                profileAvatarContainer.innerHTML = `<div class="w-full h-full bg-emerald-500 text-white font-black text-[9px] flex items-center justify-center">${escapeHTML((user.displayName || user.email || "G").charAt(0).toUpperCase())}</div>`;
                 await syncCloudDataLoad(user.uid);
             } else {
                 profileName.textContent = "Chưa Đăng Nhập";
