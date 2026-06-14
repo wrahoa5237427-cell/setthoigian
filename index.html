@@ -157,6 +157,8 @@
         }
     </style>
     <link rel="stylesheet" href="css/style.css">
+    <!-- Shared Utilities (must load before main app script) -->
+    <script src="js/utils.js"></script>
 </head>
 <body class="bg-[#f8fafc] dark:bg-darkbg text-slate-800 dark:text-gray-100 min-h-screen flex flex-col justify-between overflow-x-hidden relative pb-8">
 
@@ -2070,193 +2072,87 @@
             showToast("Đang phát thử âm thanh chuông báo kết thúc!", "emerald");
         }
 
+        // Sound functions refactored to use shared playTone/playToneSequence utilities
         function playChime() {
-            try {
-                const volMultiplier = getVolumeMultiplier();
-                if (volMultiplier <= 0) return;
-
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                
-                let osc1 = audioCtx.createOscillator(); 
-                let gain1 = audioCtx.createGain();
-                osc1.connect(gain1); gain1.connect(audioCtx.destination);
-                osc1.type = 'sine'; osc1.frequency.setValueAtTime(523.25, audioCtx.currentTime); 
-                gain1.gain.setValueAtTime(0, audioCtx.currentTime); 
-                gain1.gain.linearRampToValueAtTime(0.35 * volMultiplier, audioCtx.currentTime + 0.05);
-                gain1.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
-                osc1.start(); osc1.stop(audioCtx.currentTime + 0.8);
-
-                setTimeout(() => {
-                    let osc2 = audioCtx.createOscillator(); 
-                    let gain2 = audioCtx.createGain();
-                    osc2.connect(gain2); gain2.connect(audioCtx.destination);
-                    osc2.type = 'sine'; osc2.frequency.setValueAtTime(659.25, audioCtx.currentTime);
-                    gain2.gain.setValueAtTime(0, audioCtx.currentTime); 
-                    gain2.gain.linearRampToValueAtTime(0.35 * volMultiplier, audioCtx.currentTime + 0.05);
-                    gain2.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.9);
-                    osc2.start(); osc2.stop(audioCtx.currentTime + 0.9);
-                }, 100);
-
-                setTimeout(() => {
-                    let osc3 = audioCtx.createOscillator(); 
-                    let gain3 = audioCtx.createGain();
-                    osc3.connect(gain3); gain3.connect(audioCtx.destination);
-                    osc3.type = 'sine'; osc3.frequency.setValueAtTime(783.99, audioCtx.currentTime);
-                    gain3.gain.setValueAtTime(0, audioCtx.currentTime); 
-                    gain3.gain.linearRampToValueAtTime(0.45 * volMultiplier, audioCtx.currentTime + 0.05);
-                    gain3.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
-                    osc3.start(); osc3.stop(audioCtx.currentTime + 1.2);
-                }, 200);
-            } catch (e) {}
+            const sharedOpts = { getVolume: getVolumeMultiplier, type: 'sine' };
+            FocusFlowUtils.playToneSequence(sharedOpts, [
+                { frequency: 523.25, gain: 0.35, attackTime: 0.05, decayTime: 0.75, duration: 0.8, delay: 0 },
+                { frequency: 659.25, gain: 0.35, attackTime: 0.05, decayTime: 0.85, duration: 0.9, delay: 100 },
+                { frequency: 783.99, gain: 0.45, attackTime: 0.05, decayTime: 1.15, duration: 1.2, delay: 200 }
+            ]);
         }
 
         function playLevelUpChime() {
-            try {
-                const volMultiplier = getVolumeMultiplier();
-                if (volMultiplier <= 0) return;
-
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const freqs = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
-                freqs.forEach((freq, idx) => {
-                    setTimeout(() => {
-                        let osc = audioCtx.createOscillator();
-                        let gain = audioCtx.createGain();
-                        osc.connect(gain);
-                        gain.connect(audioCtx.destination);
-                        osc.type = 'triangle';
-                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-                        gain.gain.setValueAtTime(0, audioCtx.currentTime);
-                        gain.gain.linearRampToValueAtTime(0.3 * volMultiplier, audioCtx.currentTime + 0.02);
-                        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
-                        osc.start();
-                        osc.stop(audioCtx.currentTime + 0.65);
-                    }, idx * 80);
-                });
-            } catch (e) {}
+            const sharedOpts = { getVolume: getVolumeMultiplier, type: 'triangle' };
+            const freqs = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+            FocusFlowUtils.playToneSequence(sharedOpts, freqs.map((freq, idx) => ({
+                frequency: freq, gain: 0.3, attackTime: 0.02, decayTime: 0.58, duration: 0.65, delay: idx * 80
+            })));
         }
 
         function playTickSound() {
-            try {
-                const volMultiplier = getVolumeMultiplier();
-                if (volMultiplier <= 0) return;
-
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                let osc = audioCtx.createOscillator(); 
-                let gain = audioCtx.createGain();
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.type = 'triangle';
-                const isEven = timerState.seconds % 2 === 0;
-                osc.frequency.setValueAtTime(isEven ? 900 : 750, audioCtx.currentTime);
-                gain.gain.setValueAtTime(0, audioCtx.currentTime); 
-                gain.gain.linearRampToValueAtTime(0.08 * volMultiplier, audioCtx.currentTime + 0.002);
-                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.05);
-            } catch (e) {}
+            const isEven = timerState.seconds % 2 === 0;
+            FocusFlowUtils.playTone({
+                getVolume: getVolumeMultiplier,
+                type: 'triangle',
+                frequency: isEven ? 900 : 750,
+                gain: 0.08,
+                attackTime: 0.002,
+                decayTime: 0.038,
+                duration: 0.05
+            });
         }
 
         function playClickPopSound() {
-            try {
-                const volMultiplier = getVolumeMultiplier();
-                if (volMultiplier <= 0) return;
-                const audioCtx = getGlobalAudioContext();
-                ensureAudioContextUnlocked();
-                
-                let osc = audioCtx.createOscillator();
-                let gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(950, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.04);
-                
-                gain.gain.setValueAtTime(0.04 * volMultiplier, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
-                
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.045);
-            } catch(e) {}
+            FocusFlowUtils.playTone({
+                getVolume: getVolumeMultiplier,
+                getAudioCtx: getGlobalAudioContext,
+                ensureUnlocked: ensureAudioContextUnlocked,
+                type: 'sine',
+                frequency: 950,
+                frequencyEnd: 120,
+                frequencyRampDuration: 0.04,
+                gain: 0.04,
+                attackTime: 0.001,
+                decayTime: 0.039,
+                duration: 0.045
+            });
         }
 
         function playAlarmBeep() {
-            try {
-                const volMultiplier = getVolumeMultiplier();
-                if (volMultiplier <= 0) return;
-                const audioCtx = getGlobalAudioContext();
-                ensureAudioContextUnlocked();
-                
-                let osc = audioCtx.createOscillator();
-                let gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(920, audioCtx.currentTime);
-                
-                gain.gain.setValueAtTime(0.12 * volMultiplier, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
-                
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.3);
-            } catch(e) {}
+            FocusFlowUtils.playTone({
+                getVolume: getVolumeMultiplier,
+                getAudioCtx: getGlobalAudioContext,
+                ensureUnlocked: ensureAudioContextUnlocked,
+                type: 'sawtooth',
+                frequency: 920,
+                gain: 0.12,
+                attackTime: 0.001,
+                decayTime: 0.249,
+                duration: 0.3
+            });
         }
 
         function playDamageSound() {
-            try {
-                const volMultiplier = getVolumeMultiplier();
-                if (volMultiplier <= 0) return;
-                const audioCtx = getGlobalAudioContext();
-                ensureAudioContextUnlocked();
-                
-                let osc = audioCtx.createOscillator();
-                let gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(320, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(70, audioCtx.currentTime + 0.35);
-                
-                gain.gain.setValueAtTime(0.25 * volMultiplier, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.4);
-                
-                osc.start();
-                osc.stop(audioCtx.currentTime + 0.45);
-            } catch(e) {}
+            FocusFlowUtils.playTone({
+                getVolume: getVolumeMultiplier,
+                getAudioCtx: getGlobalAudioContext,
+                ensureUnlocked: ensureAudioContextUnlocked,
+                type: 'triangle',
+                frequency: 320,
+                frequencyEnd: 70,
+                frequencyRampDuration: 0.35,
+                gain: 0.25,
+                attackTime: 0.001,
+                decayTime: 0.399,
+                duration: 0.45
+            });
         }
 
-        function parseLocalDate(dateStr) {
-            if (!dateStr) return new Date();
-            const parts = dateStr.split(/[-T:]/);
-            if (parts.length >= 5) {
-                return new Date(
-                    parseInt(parts[0], 10),
-                    parseInt(parts[1], 10) - 1, 
-                    parseInt(parts[2], 10),
-                    parseInt(parts[3], 10),
-                    parseInt(parts[4], 10),
-                    parts[5] ? parseInt(parts[5], 10) : 0
-                );
-            }
-            return new Date(dateStr);
-        }
-
-        function getTodayDateString() {
-            const today = new Date();
-            const yyyy = today.getFullYear();
-            const mm = String(today.getMonth() + 1).padStart(2, '0');
-            const dd = String(today.getDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
-        }
-        function getPastDates(numDays) {
-            const dates = [];
-            for (let i = numDays - 1; i >= 0; i--) {
-                const date = new Date(); date.setDate(date.getDate() - i);
-                const yyyy = date.getFullYear(); const mm = String(date.getMonth() + 1).padStart(2, '0'); const dd = String(date.getDate()).padStart(2, '0');
-                dates.push(`${yyyy}-${mm}-${dd}`);
-            }
-            return dates;
-        }
+        // Date utilities delegated to shared utils (js/utils.js)
+        const parseLocalDate = FocusFlowUtils.parseLocalDate;
+        const getTodayDateString = FocusFlowUtils.getTodayDateString;
+        const getPastDates = FocusFlowUtils.getPastDates;
 
         function updateMotivationUI() {
             const pomoCountEl = document.getElementById('pomo-count');
@@ -2398,11 +2294,11 @@
         }
 
         window.openStatsModal = function() {
-            document.getElementById('stats-modal').classList.remove('hidden');
+            FocusFlowUtils.openModal('stats-modal');
             renderDeepStats();
         }
         window.closeStatsModal = function() {
-            document.getElementById('stats-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('stats-modal');
         }
 
         function renderDeepStats() {
@@ -2537,7 +2433,7 @@
         window.saveAllSettings = saveAllSettings;
 
         window.openSettingsModal = function() {
-            document.getElementById('settings-modal').classList.remove('hidden');
+            FocusFlowUtils.openModal('settings-modal');
             document.getElementById('settings-volume').value = appVolume;
             document.getElementById('volume-percentage').textContent = `${appVolume}%`;
             document.getElementById('input-pomo').value = CONFIG.pomodoro;
@@ -2546,7 +2442,7 @@
             document.getElementById('toggle-auto-transition').checked = stats.autoTransition || false;
         }
         window.closeSettingsModal = function() {
-            document.getElementById('settings-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('settings-modal');
         }
 
         function setMode(mode) {
@@ -2684,9 +2580,7 @@
             if (!toast) return;
 
             txt.textContent = text;
-            if (type === 'emerald') dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]";
-            else if (type === 'amber') dot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.8)]";
-            else dot.className = "w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]";
+            dot.className = FocusFlowUtils.getToastDotClass(type);
 
             toast.style.transform = 'translateY(0)';
             toast.style.opacity = '1';
@@ -2846,16 +2740,14 @@
                         
                         spawnFloatingXpIndicator(`+${minuteXp} XP`);
                         
-                        saveTasksLocal();
                         renderTasks();
-                        syncTasksCloud();
+                        persistTasks();
                     }
                 }
 
-                saveStatsLocal();
                 generateActivityHeatmap();
                 updatePetUI();
-                syncStatsCloud();
+                persistStats();
             }
         }
 
@@ -2934,7 +2826,7 @@
         }
 
         window.closeLevelUpModal = function() {
-            document.getElementById('level-up-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('level-up-modal');
         }
 
         function updateLevelsUI() {
@@ -2964,13 +2856,13 @@
         function checkUltradianRhythmWarning() {
             // If they finish 3 study sessions without a proper long break, cortisol spikes
             if (stats.consecutivePomos >= 3) {
-                document.getElementById('ultradian-warning-modal').classList.remove('hidden');
+                FocusFlowUtils.openModal('ultradian-warning-modal');
                 playAlarmBeep();
             }
         }
 
         window.acceptUltradianRestoration = function() {
-            document.getElementById('ultradian-warning-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('ultradian-warning-modal');
             stats.consecutivePomos = 0;
             overloadDebuffActive = false;
             
@@ -2982,13 +2874,12 @@
             setMode('long');
             toggleTimer(); // Automatically start restorative break
             updateAllUI();
-            saveStatsLocal();
-            syncStatsCloud();
+            persistStats();
             showToast("Bắt đầu chu trình nghỉ ngơi & hồi phục não bộ tối đa! Thú cưng được thưởng +15 HP.", "emerald");
         }
 
         window.rejectUltradianRestoration = function() {
-            document.getElementById('ultradian-warning-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('ultradian-warning-modal');
             overloadDebuffActive = true; 
             updateAllUI();
             showToast("⚠️ CẢNH BÁO: Hiệu suất rèn luyện bị phạt giảm 50% cho đến khi bạn hoàn thành một phiên nghỉ ngơi phục hồi!", "red");
@@ -3072,8 +2963,7 @@
 
             streakCount.textContent = stats.streak;
 
-            saveStatsLocal();
-            saveTasksLocal();
+            persistAll();
             updateAllUI();
             
             resetTimer();
@@ -3091,8 +2981,6 @@
             if (isStudyMode) {
                 setTimeout(checkUltradianRhythmWarning, 1200);
             }
-
-            syncStatsCloud();
             
             // Auto-transition logic
             if (stats.autoTransition) {
@@ -3121,8 +3009,7 @@
                         showToast("PHẠT NẶNG: Bạn rời tab tập trung! Thú cưng chịu -10 HP tổn thương!", "red");
                         
                         updatePetUI();
-                        saveStatsLocal();
-                        syncStatsCloud();
+                        persistStats();
                         
                         if (stats.pet.hp <= 0) {
                             clearInterval(awayInterval);
@@ -3249,10 +3136,9 @@
                 playLevelUpChime();
             }
 
-            saveStatsLocal();
             updatePetUI();
             updateAllUI();
-            syncStatsCloud();
+            persistStats();
         }
 
         // Global automatic click listener for click pop feedback
@@ -3292,9 +3178,8 @@
             document.getElementById('event-date').value = '';
 
             toggleAddEventForm();
-            saveStatsLocal();
             renderEvents();
-            syncStatsCloud();
+            persistStats();
             showToast("Đã lưu sự kiện đếm ngược mới!", "emerald");
         }
 
@@ -3304,17 +3189,15 @@
             if (stats.pinnedEventId === id) {
                 stats.pinnedEventId = null;
             }
-            saveStatsLocal();
             renderEvents();
-            syncStatsCloud();
+            persistStats();
             showToast("Đã xóa sự kiện thành công!", "red");
         }
 
         window.pinEvent = function(id) {
             stats.pinnedEventId = id;
-            saveStatsLocal();
             renderEvents();
-            syncStatsCloud();
+            persistStats();
             showToast("Đã ghim sự kiện lên đầu trang!", "emerald");
         }
 
@@ -3471,13 +3354,10 @@
                 stats.activeTaskId = newTask.id;
             }
 
-            saveTasksLocal();
-            saveStatsLocal();
             updateAllUI();
             showToast("Đã bổ sung mục tiêu rèn luyện mới!", "emerald");
 
-            syncTasksCloud();
-            syncStatsCloud();
+            persistAll();
         }
 
         window.toggleTaskComplete = function(id) {
@@ -3492,13 +3372,10 @@
                         stats.activeTaskId = null; 
                     }
                 }
-                saveTasksLocal();
-                saveStatsLocal();
                 updateAllUI();
                 showToast(task.completed ? "Mục tiêu đã được xử lý xong!" : "Khôi phục mục tiêu thành công!", "emerald");
 
-                syncTasksCloud();
-                syncStatsCloud();
+                persistAll();
             }
         }
 
@@ -3506,11 +3383,10 @@
             const task = tasks.find(t => t.id === id);
             if (task && !task.completed) {
                 stats.activeTaskId = id;
-                saveStatsLocal();
                 updateAllUI();
                 showToast(`Đã ghim mục tiêu đếm giờ: "${task.text}"`, "emerald");
 
-                syncStatsCloud();
+                persistStats();
             }
         }
 
@@ -3519,13 +3395,10 @@
             if (stats.activeTaskId === id) {
                 stats.activeTaskId = null;
             }
-            saveTasksLocal();
-            saveStatsLocal();
             updateAllUI();
             showToast("Đã xóa mục tiêu khỏi danh sách!", "red");
 
-            syncTasksCloud();
-            syncStatsCloud();
+            persistAll();
         }
 
         window.openEditTaskModal = function(id) {
@@ -3540,11 +3413,11 @@
                 document.getElementById('edit-task-difficulty').value = task.difficulty || 'medium';
             }
 
-            document.getElementById('task-edit-modal').classList.remove('hidden');
+            FocusFlowUtils.openModal('task-edit-modal');
         }
 
         window.closeEditTaskModal = function() {
-            document.getElementById('task-edit-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('task-edit-modal');
         }
 
         window.saveTaskEdit = function(e) {
@@ -3559,12 +3432,11 @@
                 task.text = name;
                 task.dailyGoalMinutes = goal;
                 task.difficulty = difficulty;
-                saveTasksLocal();
                 updateAllUI();
                 closeEditTaskModal();
                 showToast("Đã cập nhật mục tiêu chuyên sâu!", "emerald");
 
-                syncTasksCloud();
+                persistTasks();
             }
         }
 
@@ -3675,6 +3547,22 @@
         }
         function saveTasksLocal() {
             localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+        }
+
+        // Combined persist helpers (local save + cloud sync in one call)
+        function persistStats() {
+            saveStatsLocal();
+            syncStatsCloud();
+        }
+        function persistTasks() {
+            saveTasksLocal();
+            syncTasksCloud();
+        }
+        function persistAll() {
+            saveStatsLocal();
+            saveTasksLocal();
+            syncStatsCloud();
+            syncTasksCloud();
         }
 
         function loadLocalData() {
@@ -3809,16 +3697,16 @@
                     </div>
                 `;
             }
-            document.getElementById('schedule-modal').classList.remove('hidden');
+            FocusFlowUtils.openModal('schedule-modal');
         }
-        window.closeScheduleModal = function() { document.getElementById('schedule-modal').classList.add('hidden'); }
+        window.closeScheduleModal = function() { FocusFlowUtils.closeModal('schedule-modal'); }
         window.saveSchedule = function() {
             for(let i=0; i<24; i++) {
                 stats.timetable[i] = document.getElementById(`sched-input-${i}`).value;
             }
-            saveStatsLocal();
             updateScheduleUI();
             closeScheduleModal();
+            persistStats();
             showToast("Đã cập nhật lịch trình!", "emerald");
         }
 
@@ -3832,18 +3720,17 @@
 
         // Notification System Logic
         window.openNotificationModal = function() {
-            document.getElementById('notification-modal').classList.remove('hidden');
+            FocusFlowUtils.openModal('notification-modal');
             document.getElementById('notification-dot').classList.add('hidden');
             renderNotifications();
         }
         window.closeNotificationModal = function() {
-            document.getElementById('notification-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('notification-modal');
         }
         window.clearNotificationHistory = function() {
             stats.notifications = [];
-            saveStatsLocal();
             renderNotifications();
-            syncStatsCloud();
+            persistStats();
         }
 
         function renderNotifications() {
@@ -3892,19 +3779,19 @@
             document.getElementById('daily-goal-bar').style.width = `${pct}%`;
         }
 
-        // Modal triggers
-        window.openGuideModal = function() { document.getElementById('guide-modal').classList.remove('hidden'); }
-        window.closeGuideModal = function() { document.getElementById('guide-modal').classList.add('hidden'); }
-        window.openResetModal = function() { document.getElementById('reset-modal').classList.remove('hidden'); }
-        window.closeResetModal = function() { document.getElementById('reset-modal').classList.add('hidden'); }
+        // Modal triggers - using shared utility
+        window.openGuideModal = function() { FocusFlowUtils.openModal('guide-modal'); }
+        window.closeGuideModal = function() { FocusFlowUtils.closeModal('guide-modal'); }
+        window.openResetModal = function() { FocusFlowUtils.openModal('reset-modal'); }
+        window.closeResetModal = function() { FocusFlowUtils.closeModal('reset-modal'); }
 
         // Cloud Firebase Synchronizer functions
         window.openAuthModal = function() {
-            document.getElementById('auth-modal').classList.remove('hidden');
+            FocusFlowUtils.openModal('auth-modal');
             renderAuthView();
         }
         window.closeAuthModal = function() {
-            document.getElementById('auth-modal').classList.add('hidden');
+            FocusFlowUtils.closeModal('auth-modal');
         }
         window.switchAuthView = function(view) {
             activeAuthView = view;
