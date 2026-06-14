@@ -1502,7 +1502,9 @@
         function ensureAudioContextUnlocked() {
             const ctx = getGlobalAudioContext();
             if (ctx && ctx.state === 'suspended') {
-                ctx.resume();
+                ctx.resume().catch(function(err) {
+                    console.warn('AudioContext resume failed:', err);
+                });
             }
         }
 
@@ -1664,7 +1666,11 @@
         // Theme management
         window.toggleTheme = function() {
             const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('focusflow_theme', isDark ? 'dark' : 'light');
+            try {
+                localStorage.setItem('focusflow_theme', isDark ? 'dark' : 'light');
+            } catch (e) {
+                console.warn('Failed to save theme preference:', e);
+            }
             updateThemeIcon();
             generateActivityHeatmap();
         }
@@ -1789,8 +1795,12 @@
         function resetDataToDefault() {
             tasks = [];
             stats = getEmptyStats();
-            localStorage.removeItem('focusflow_stats');
-            localStorage.removeItem('focusflow_tasks');
+            try {
+                localStorage.removeItem('focusflow_stats');
+                localStorage.removeItem('focusflow_tasks');
+            } catch (e) {
+                console.warn('Failed to clear localStorage during reset:', e);
+            }
             saveStatsLocal();
             saveTasksLocal();
         }
@@ -2107,7 +2117,9 @@
                     gain3.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.2);
                     osc3.start(); osc3.stop(audioCtx.currentTime + 1.2);
                 }, 200);
-            } catch (e) {}
+            } catch (e) {
+                console.warn('playChime error:', e);
+            }
         }
 
         function playLevelUpChime() {
@@ -2132,7 +2144,9 @@
                         osc.stop(audioCtx.currentTime + 0.65);
                     }, idx * 80);
                 });
-            } catch (e) {}
+            } catch (e) {
+                console.warn('playLevelUpChime error:', e);
+            }
         }
 
         function playTickSound() {
@@ -2151,7 +2165,9 @@
                 gain.gain.linearRampToValueAtTime(0.08 * volMultiplier, audioCtx.currentTime + 0.002);
                 gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.04);
                 osc.start(); osc.stop(audioCtx.currentTime + 0.05);
-            } catch (e) {}
+            } catch (e) {
+                console.warn('playTickSound error:', e);
+            }
         }
 
         function playClickPopSound() {
@@ -2175,7 +2191,9 @@
                 
                 osc.start();
                 osc.stop(audioCtx.currentTime + 0.045);
-            } catch(e) {}
+            } catch(e) {
+                console.warn('playClickPopSound error:', e);
+            }
         }
 
         function playAlarmBeep() {
@@ -2198,7 +2216,9 @@
                 
                 osc.start();
                 osc.stop(audioCtx.currentTime + 0.3);
-            } catch(e) {}
+            } catch(e) {
+                console.warn('playAlarmBeep error:', e);
+            }
         }
 
         function playDamageSound() {
@@ -2222,7 +2242,9 @@
                 
                 osc.start();
                 osc.stop(audioCtx.currentTime + 0.45);
-            } catch(e) {}
+            } catch(e) {
+                console.warn('playDamageSound error:', e);
+            }
         }
 
         function parseLocalDate(dateStr) {
@@ -2668,8 +2690,13 @@
             stats.dailyFocusGoal = inputGoal;
             stats.autoTransition = document.getElementById('toggle-auto-transition').checked;
 
-            localStorage.setItem('focusflow_volume', appVolume);
-            localStorage.setItem('focusflow_config', JSON.stringify(CONFIG));
+            try {
+                localStorage.setItem('focusflow_volume', appVolume);
+                localStorage.setItem('focusflow_config', JSON.stringify(CONFIG));
+            } catch (e) {
+                console.error('Failed to save settings to localStorage:', e);
+                showToast("Không thể lưu cài đặt (bộ nhớ có thể đã đầy)!", "red");
+            }
             
             closeSettingsModal();
             setMode(timerState.mode);
@@ -3671,10 +3698,20 @@
 
         // Local Storage Utilities
         function saveStatsLocal() {
-            localStorage.setItem('focusflow_stats', JSON.stringify(stats));
+            try {
+                localStorage.setItem('focusflow_stats', JSON.stringify(stats));
+            } catch (e) {
+                console.error('Failed to save stats to localStorage:', e);
+                showToast("Không thể lưu dữ liệu cục bộ (bộ nhớ có thể đã đầy)!", "red");
+            }
         }
         function saveTasksLocal() {
-            localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+            try {
+                localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+            } catch (e) {
+                console.error('Failed to save tasks to localStorage:', e);
+                showToast("Không thể lưu dữ liệu cục bộ (bộ nhớ có thể đã đầy)!", "red");
+            }
         }
 
         function loadLocalData() {
@@ -3685,8 +3722,17 @@
             const localVol = localStorage.getItem('focusflow_volume');
             const localConfig = localStorage.getItem('focusflow_config');
 
-            if (localStats) stats = JSON.parse(localStats);
-            else stats = getEmptyStats();
+            if (localStats) {
+                try {
+                    stats = JSON.parse(localStats);
+                } catch (e) {
+                    console.error('Corrupted stats data in localStorage, resetting:', e);
+                    stats = getEmptyStats();
+                    localStorage.removeItem('focusflow_stats');
+                }
+            } else {
+                stats = getEmptyStats();
+            }
 
             if (!stats.modeDistribution) stats.modeDistribution = { pomodoro: 0, english60: 0, math120: 0, continuous: 0 };
             if (!stats.hourlyActivity) stats.hourlyActivity = Array(24).fill(0);
@@ -3706,8 +3752,17 @@
             if (!stats.gold && stats.gold !== 0) stats.gold = 100;
             if (!stats.pet) stats.pet = { level: 1, hp: 100, name: "Trứng Đồng Hành", xp: 0 };
 
-            if (localTasks) tasks = JSON.parse(localTasks);
-            else tasks = [];
+            if (localTasks) {
+                try {
+                    tasks = JSON.parse(localTasks);
+                } catch (e) {
+                    console.error('Corrupted tasks data in localStorage, resetting:', e);
+                    tasks = [];
+                    localStorage.removeItem('focusflow_tasks');
+                }
+            } else {
+                tasks = [];
+            }
 
             // Cơ chế Reset hàng ngày cho các Nhiệm vụ lặp lại
             const today = getTodayDateString();
@@ -3724,7 +3779,14 @@
             }
 
             if (localVol) appVolume = parseInt(localVol);
-            if (localConfig) CONFIG = JSON.parse(localConfig);
+            if (localConfig) {
+                try {
+                    CONFIG = JSON.parse(localConfig);
+                } catch (e) {
+                    console.error('Corrupted config data in localStorage, resetting:', e);
+                    localStorage.removeItem('focusflow_config');
+                }
+            }
 
             streakCount.textContent = stats.streak || 0;
             refreshStreakStatus();
@@ -4091,7 +4153,10 @@
             try {
                 const statsDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'statistics', 'primary');
                 await setDoc(statsDocRef, stats);
-            } catch (e) {}
+            } catch (e) {
+                console.error('syncStatsCloud failed:', e.code || e.message || e);
+                showToast("Đồng bộ thống kê lên đám mây thất bại!", "red");
+            }
         }
 
         async function syncTasksCloud() {
@@ -4100,26 +4165,33 @@
             try {
                 const tasksDocRef = doc(db, 'artifacts', appId, 'users', user.uid, 'tasks', 'primary');
                 await setDoc(tasksDocRef, { list: tasks });
-            } catch (e) {}
+            } catch (e) {
+                console.error('syncTasksCloud failed:', e.code || e.message || e);
+                showToast("Đồng bộ nhiệm vụ lên đám mây thất bại!", "red");
+            }
         }
 
         onAuthStateChanged(auth, async (user) => {
-            const profileName = document.getElementById('header-user-name');
-            const profileAvatarContainer = document.getElementById('user-avatar-container');
-            const syncStatusEl = document.getElementById('header-sync-status');
+            try {
+                const profileName = document.getElementById('header-user-name');
+                const profileAvatarContainer = document.getElementById('user-avatar-container');
+                const syncStatusEl = document.getElementById('header-sync-status');
 
-            if (user) {
-                profileName.textContent = (user.displayName || user.email || "Đồng bộ ẩn danh").split('@')[0];
-                profileAvatarContainer.innerHTML = `<div class="w-full h-full bg-emerald-500 text-white font-black text-[9px] flex items-center justify-center">${(user.displayName || user.email || "G").charAt(0).toUpperCase()}</div>`;
-                await syncCloudDataLoad(user.uid);
-            } else {
-                profileName.textContent = "Chưa Đăng Nhập";
-                profileAvatarContainer.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5 text-slate-600 dark:text-gray-300"></i>`;
-                if (syncStatusEl) {
-                    syncStatusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lưu cục bộ`;
-                    syncStatusEl.className = "text-[8px] text-amber-500 font-semibold flex items-center gap-1 mt-0.5";
+                if (user) {
+                    profileName.textContent = (user.displayName || user.email || "Đồng bộ ẩn danh").split('@')[0];
+                    profileAvatarContainer.innerHTML = `<div class="w-full h-full bg-emerald-500 text-white font-black text-[9px] flex items-center justify-center">${(user.displayName || user.email || "G").charAt(0).toUpperCase()}</div>`;
+                    await syncCloudDataLoad(user.uid);
+                } else {
+                    profileName.textContent = "Chưa Đăng Nhập";
+                    profileAvatarContainer.innerHTML = `<i data-lucide="user" class="w-3.5 h-3.5 text-slate-600 dark:text-gray-300"></i>`;
+                    if (syncStatusEl) {
+                        syncStatusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lưu cục bộ`;
+                        syncStatusEl.className = "text-[8px] text-amber-500 font-semibold flex items-center gap-1 mt-0.5";
+                    }
+                    lucide.createIcons();
                 }
-                lucide.createIcons();
+            } catch (e) {
+                console.error('Auth state change handler error:', e);
             }
         });
 
