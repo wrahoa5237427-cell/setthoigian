@@ -1,0 +1,12 @@
+{
+  "name": "focusflow",
+  "version": "1.0.0",
+  "description": "FocusFlow — Gamified Pomodoro study timer",
+  "scripts": {
+    "test": "jest --verbose",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
